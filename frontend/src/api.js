@@ -29,6 +29,7 @@ export const api = {
   recover: (body) => req("/闩/恢复", { method: "POST", body: JSON.stringify(body) }),
   windows: (boardId) => req(boardId ? `/复位窗?board_id=${boardId}` : "/复位窗"),
   writes: (boardId) => req(boardId ? `/写口?board_id=${boardId}` : "/写口"),
+  writeSideRead: () => req("/写口/旁读"),
   tryWrite: (body) => req("/写口/试写", { method: "POST", body: JSON.stringify(body) }),
   miss: (boardId) => req(boardId ? `/漏喂?board_id=${boardId}` : "/漏喂"),
   closeMiss: (body) => req("/漏喂/关闭", { method: "POST", body: JSON.stringify(body) }),

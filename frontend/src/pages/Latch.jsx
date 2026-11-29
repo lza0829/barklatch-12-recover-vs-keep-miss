@@ -38,8 +38,12 @@ export default function Latch() {
     setErr("");
     setMsg("");
     try {
-      await api.recover({ board_id: Number(boardId), reason: "人工恢复" });
-      setMsg("已恢复，世代+1");
+      const r = await api.recover({ board_id: Number(boardId), reason: "人工恢复" });
+      if (r.settlement === "留缺") {
+        setMsg(`已恢复开闩，世代→${r.generation}；仍有 ${r.unsettled_count} 笔未清账：#${r.unsettled_ledger_ids.join("、#")}（待补格仍亮）`);
+      } else {
+        setMsg(`已恢复开闩，世代→${r.generation}；无待补漏喂`);
+      }
       await load();
     } catch (e) {
       setErr(String(e.message || e));

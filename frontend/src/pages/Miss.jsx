@@ -24,7 +24,7 @@ export default function Miss() {
     setMsg("");
     try {
       await api.closeMiss({ ledger_id: id, note: "已补" });
-      setMsg(`台账#${id} 已关闭`);
+      setMsg(`台账#${id} 已关闭（关已补）`);
       await load();
     } catch (e) {
       setErr(String(e.message || e));
@@ -34,7 +34,7 @@ export default function Miss() {
   return (
     <div className="page">
       <h1>漏喂台账</h1>
-      <p className="sub">扳闩可自动挂待补缺口。关闭后须与对读屏待补投影对齐。</p>
+      <p className="sub">扳闩自动挂待补缺口。留缺臂：恢复开闩不自动清账，待补格保持亮并标“未清账”，人工关闭后才翻“已补/已清账”。</p>
       <div className="panel">
         <div className="row">
           <button className="ghost" onClick={load}>
@@ -48,7 +48,8 @@ export default function Miss() {
             <tr>
               <th>ID</th>
               <th>板</th>
-              <th>状态</th>
+              <th>状态（待补格）</th>
+              <th>未清账戳</th>
               <th>详情</th>
               <th>开立</th>
               <th>关闭</th>
@@ -56,25 +57,42 @@ export default function Miss() {
             </tr>
           </thead>
           <tbody>
-            {rows.map((r) => (
-              <tr key={r.id}>
-                <td className="mono">{r.id}</td>
-                <td className="mono">{r.board_id}</td>
-                <td>
-                  <span className={`tag ${r.status === "待补" ? "tripped" : "open"}`}>{r.status}</span>
-                </td>
-                <td>{r.detail}</td>
-                <td className="mono">{r.opened_at}</td>
-                <td className="mono">{r.closed_at || "-"}</td>
-                <td>
-                  {r.status === "待补" && (
-                    <button className="ghost" onClick={() => close(r.id)}>
-                      关闭
-                    </button>
-                  )}
-                </td>
-              </tr>
-            ))}
+            {rows.map((r) => {
+              const isPending = r.status === "待补";
+              return (
+                <tr key={r.id} data-testid={`miss-row-${r.id}`}>
+                  <td className="mono">{r.id}</td>
+                  <td className="mono">{r.board_id}</td>
+                  <td>
+                    <span
+                      className={`tag ${isPending ? "tripped" : "open"}`}
+                      data-testid={`miss-status-${r.id}`}
+                      data-pending={isPending ? "1" : "0"}
+                    >
+                      {r.status}
+                    </span>
+                  </td>
+                  <td>
+                    <span
+                      className={`tag ${r.settlement === "未清账" ? "tripped" : "open"}`}
+                      data-testid={`miss-settlement-${r.id}`}
+                    >
+                      {r.settlement || "未清账"}
+                    </span>
+                  </td>
+                  <td>{r.detail}</td>
+                  <td className="mono">{r.opened_at}</td>
+                  <td className="mono">{r.closed_at || "-"}</td>
+                  <td>
+                    {isPending && (
+                      <button className="ghost" onClick={() => close(r.id)} data-testid={`miss-close-${r.id}`}>
+                        关闭
+                      </button>
+                    )}
+                  </td>
+                </tr>
+              );
+            })}
           </tbody>
         </table>
       </div>

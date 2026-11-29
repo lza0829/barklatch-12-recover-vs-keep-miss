@@ -80,6 +80,9 @@ def init_schema(conn: sqlite3.Connection) -> None:
           opened_at TEXT NOT NULL,
           closed_at TEXT,
           detail TEXT NOT NULL,
+          settlement TEXT NOT NULL DEFAULT '未清账',
+          settled_at TEXT,
+          settled_by_event INTEGER,
           FOREIGN KEY(board_id) REFERENCES boards(id)
         );
         CREATE TABLE IF NOT EXISTS events (

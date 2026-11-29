@@ -2,7 +2,8 @@ from __future__ import annotations
 from fastapi import APIRouter, HTTPException
 from pydantic import BaseModel
 from app.db import db
-from app.services.common import emit, now_iso, row_to_dict, rows_to_list
+from app.services.common import row_to_dict, rows_to_list
+from app.services.miss_ledger import close_ledger, ensure_miss_columns
 
 router = APIRouter(tags=["漏喂台账"])
 
@@ -15,6 +16,7 @@ class CloseIn(BaseModel):
 @router.get("/漏喂")
 def list_miss(board_id: int | None = None):
     with db() as conn:
+        ensure_miss_columns(conn)
         if board_id is None:
             rows = conn.execute("SELECT * FROM miss_ledgers ORDER BY id DESC LIMIT 80").fetchall()
         else:
@@ -27,16 +29,13 @@ def list_miss(board_id: int | None = None):
 
 @router.post("/漏喂/关闭")
 def close_miss(body: CloseIn):
+    """人工关账：待补/未清账 -> 已补/已清账。关账事件痕由服务层同笔写入。"""
     with db() as conn:
-        row = conn.execute("SELECT * FROM miss_ledgers WHERE id=?", (body.ledger_id,)).fetchone()
-        if not row:
+        ensure_miss_columns(conn)
+        try:
+            row = close_ledger(conn, body.ledger_id, body.note)
+        except LookupError:
             raise HTTPException(404, "台账不存在")
-        if row["status"] != "待补":
+        except ValueError:
             raise HTTPException(409, "台账已关闭")
-        now = now_iso()
-        conn.execute(
-            "UPDATE miss_ledgers SET status='已补', closed_at=?, detail=? WHERE id=?",
-            (now, f"{row['detail']} | {body.note}", body.ledger_id),
-        )
-        emit(conn, "漏喂关闭", f"台账#{body.ledger_id}", str(body.ledger_id))
-        return row_to_dict(conn.execute("SELECT * FROM miss_ledgers WHERE id=?", (body.ledger_id,)).fetchone())
+        return row_to_dict(row)

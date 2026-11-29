@@ -41,18 +41,28 @@ export default function Align() {
                   <th>名称</th>
                   <th>闩态</th>
                   <th>世代</th>
+                  <th>现役待补</th>
                   <th>最后喂狗</th>
                 </tr>
               </thead>
               <tbody>
                 {data.板卡投影?.map((b) => (
-                  <tr key={b.id}>
+                  <tr key={b.id} data-testid={`align-board-${b.id}`}>
                     <td className="mono">{b.id}</td>
                     <td>{b.name}</td>
                     <td>
                       <span className={`tag ${b.latch_state === "开闩" ? "open" : "tripped"}`}>{b.latch_state}</span>
                     </td>
                     <td className="mono">{b.feed_generation}</td>
+                    <td>
+                      <span
+                        className={`tag ${b.has_unsettled ? "tripped" : "open"}`}
+                        data-testid={`align-pending-${b.id}`}
+                        data-pending={b.has_unsettled ? "1" : "0"}
+                      >
+                        {b.has_unsettled ? `待补×${b.pending_count}` : "无欠账"}
+                      </span>
+                    </td>
                     <td className="mono">{b.last_feed_at}</td>
                   </tr>
                 ))}
@@ -66,14 +76,20 @@ export default function Align() {
                 <tr>
                   <th>ID</th>
                   <th>板</th>
+                  <th>未清账戳</th>
                   <th>详情</th>
                 </tr>
               </thead>
               <tbody>
                 {(data.待补漏喂 || []).map((m) => (
-                  <tr key={m.id}>
+                  <tr key={m.id} data-testid={`align-miss-${m.id}`}>
                     <td className="mono">{m.id}</td>
                     <td className="mono">{m.board_id}</td>
+                    <td>
+                      <span className="tag tripped" data-testid={`align-miss-settlement-${m.id}`}>
+                        {m.settlement || "未清账"}
+                      </span>
+                    </td>
                     <td>{m.detail}</td>
                   </tr>
                 ))}
